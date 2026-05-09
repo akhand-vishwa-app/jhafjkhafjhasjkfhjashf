@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akhand Vishwa Yuva Archana</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { 
+            --bhagwa: #FF9933; 
+            --dark-bhagwa: #e67e22; 
+            --bg-soft: #fffaf0;
+        }
+        
+        body { font-family: 'Arial', sans-serif; margin: 0; background: var(--bg-soft); }
+        
+        .container { max-width: 500px; margin: 20px auto; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); border-top: 8px solid var(--bhagwa); position: relative; }
+        .party-name { text-align: center; color: var(--bhagwa); font-size: 26px; font-weight: bold; margin: 10px 0; }
+        
+        /* Logo Styling */
+        .logo-box { width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; border: 4px solid var(--bhagwa); overflow: hidden; background: #fff; }
+        .logo-box img { width: 100%; height: 100%; object-fit: cover; }
+
+        input, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px; border: 2px solid #eee; box-sizing: border-box; }
+        button { background: var(--bhagwa); color: white; font-weight: bold; cursor: pointer; border: none; }
+        button:hover { background: var(--dark-bhagwa); }
+
+        /* ID Card for Admin & Member */
+        .id-card-wrapper { padding: 10px; background: white; margin-top: 10px; }
+        .id-card { 
+            width: 100%; background: #fff; border: 4px solid var(--bhagwa); border-radius: 15px; 
+            padding: 15px; position: relative; overflow: hidden; box-sizing: border-box;
+        }
+        .card-watermark {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 180px; opacity: 0.12; z-index: 0;
+        }
+        .card-content { position: relative; z-index: 1; display: flex; align-items: center; gap: 15px; }
+        .card-photo { width: 100px; height: 125px; border: 2px solid var(--bhagwa); object-fit: cover; border-radius: 5px; }
+        .serial-strip { background: var(--bhagwa); color: white; padding: 8px; text-align: center; font-weight: bold; border-radius: 5px; margin-top: 12px; font-size: 18px; position: relative; z-index: 1; }
+
+        .hidden { display: none; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; font-size: 13px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: var(--bhagwa); color: white; }
+        
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 100; display: flex; justify-content: center; align-items: center; }
+    </style>
+</head>
+<body>
+
+    <!-- LOGO SETTINGS (Only for first time if file missing) -->
+    <div id="regPage" class="container">
+        <div class="logo-box">
+            <img id="mainLogo" src="Akhand.jpg" onerror="this.src='https://input-re-backend.s3.us-west-2.amazonaws.com/679a0b162608466e8f49557b4457e4e1.png'">
+        </div>
+        <div class="party-name">अखण्ड विश्व युवा अर्चना</div>
+        
+        <div id="registrationForm">
+            <h3 align="center">सदस्य पंजीकरण</h3>
+            <label>अपनी फोटो चुनें:</label>
+            <input type="file" id="uPhoto" accept="image/*">
+            <input type="text" id="uName" placeholder="आपका नाम">
+            <input type="text" id="uFather" placeholder="पिता का नाम">
+            <input type="email" id="uEmail" placeholder="ईमेल आईडी">
+            <input type="tel" id="uPhone" placeholder="मोबाइल नंबर">
+            <input type="text" id="uLoc" placeholder="स्थान (जिला/शहर)">
+            <button onclick="register()">Register Member</button>
+            <p align="center">Already a member? <a href="#" onclick="showPage('loginPage')">Login</a></p>
+            <button style="background:#444" onclick="showPage('adminLogin')">Admin Panel</button>
+        </div>
+    </div>
+
+    <!-- MEMBER DASHBOARD -->
+    <div id="dashPage" class="container hidden">
+        <div class="party-name">Member Dashboard</div>
+        <div id="memberCardArea" class="id-card-wrapper">
+            <!-- Card content will be injected here -->
+        </div>
+        <button onclick="downloadCard('memberCardArea')">Download ID Card</button>
+        <button style="background:#777" onclick="location.reload()">Logout</button>
+    </div>
+
+    <!-- ADMIN PANEL -->
+    <div id="adminPanel" class="container hidden" style="max-width: 90%;">
+        <div class="party-name">Master Admin Control</div>
+        
+        <div style="background:#fef3e2; padding:15px; border-radius:10px; margin-bottom:15px;">
+            <h4>Update Notices (6 Lines)</h4>
+            <div id="noticeInputs">
+                <input type="text" class="nLine" placeholder="Line 1">
+                <input type="text" class="nLine" placeholder="Line 2">
+                <input type="text" class="nLine" placeholder="Line 3">
+                <input type="text" class="nLine" placeholder="Line 4">
+                <input type="text" class="nLine" placeholder="Line 5">
+                <input type="text" class="nLine" placeholder="Line 6">
+            </div>
+            <button onclick="saveNotices()">Save All Notices</button>
+        </div>
+
+        <h3>Registered Members List</h3>
+        <div style="overflow-x:auto;">
+            <table id="membersTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Mobile</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="mListBody"></tbody>
+            </table>
+        </div>
+        <button style="margin-top:20px; background:#444" onclick="location.reload()">Exit Admin</button>
+    </div>
+
+    <!-- LOGIN PAGES -->
+    <div id="loginPage" class="container hidden">
+        <div class="party-name">Member Login</div>
+        <input type="email" id="lEmail" placeholder="Enter Email">
+        <button onclick="login()">Login</button>
+        <button style="background:#999" onclick="showPage('regPage')">Back</button>
+    </div>
+
+    <div id="adminLogin" class="container hidden">
+        <div class="party-name">Admin Security</div>
+        <input type="password" id="admPass" placeholder="Admin Password">
+        <button onclick="admAuth()">Login as Admin</button>
+    </div>
+
+    <!-- POPUP FOR ADMIN TO VIEW CARD -->
+    <div id="cardModal" class="modal hidden">
+        <div class="container" style="margin:0;">
+            <div id="adminCardView"></div>
+            <button onclick="downloadCard('adminCardView')">Download This Card</button>
+            <button style="background:red" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        let members = JSON.parse(localStorage.getItem('avya_db')) || [];
+        let notices = JSON.parse(localStorage.getItem('avya_notices')) || [];
+        const logoURL = "https://input-re-backend.s3.us-west-2.amazonaws.com/679a0b162608466e8f49557b4457e4e1.png";
+
+        function showPage(id) {
+            document.querySelectorAll('.container').forEach(c => c.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function register() {
+            const name = document.getElementById('uName').value;
+            const email = document.getElementById('uEmail').value;
+            const photo = document.getElementById('uPhoto').files[0];
+
+            if(!name || !email || !photo) { alert("Please fill all details!"); return; }
+
+            const reader = new FileReader();
+            reader.readAsDataURL(photo);
+            reader.onload = () => {
+                const newMember = {
+                    id: "AVYA-" + (members.length + 101),
+                    name: name,
+                    father: document.getElementById('uFather').value,
+                    email: email,
+                    phone: document.getElementById('uPhone').value,
+                    loc: document.getElementById('uLoc').value,
+                    photo: reader.result
+                };
+                members.push(newMember);
+                localStorage.setItem('avya_db', JSON.stringify(members));
+                alert("Registration Successful! ID: " + newMember.id);
+                location.reload();
+            };
+        }
+
+        function login() {
+            const user = members.find(m => m.email === document.getElementById('lEmail').value);
+            if(user) {
+                renderCard('memberCardArea', user);
+                showPage('dashPage');
+            } else { alert("User not found!"); }
+        }
+
+        function renderCard(targetId, data) {
+            const target = document.getElementById(targetId);
+            target.innerHTML = `
+                <div class="id-card">
+                    <img src="${logoURL}" class="card-watermark">
+                    <div class="card-content">
+                        <img src="${data.photo}" class="card-photo">
+                        <div>
+                            <b style="color:var(--bhagwa)">अखण्ड विश्व युवा अर्चना</b><br>
+                            <small>Identity Card</small><br><br>
+                            <b>Name:</b> ${data.name}<br>
+                            <b>Father:</b> ${data.father}<br>
+                            <b>Loc:</b> ${data.loc}
+                        </div>
+                    </div>
+                    <div class="serial-strip">${data.id}</div>
+                </div>
+            `;
+        }
+
+        function admAuth() {
+            if(document.getElementById('admPass').value === "admin@123") {
+                loadAdminTable();
+                showPage('adminPanel');
+            } else { alert("Wrong Password!"); }
+        }
+
+        function loadAdminTable() {
+            const body = document.getElementById('mListBody');
+            body.innerHTML = "";
+            members.forEach((m, index) => {
+                body.innerHTML += `
+                    <tr>
+                        <td>${m.id}</td>
+                        <td>${m.name}</td>
+                        <td>${m.phone}</td>
+                        <td>
+                            <button style="padding:5px; font-size:11px;" onclick="viewMemberCard(${index})">View Card</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            // Load Notices
+            const inputs = document.querySelectorAll('.nLine');
+            notices.forEach((n, i) => { if(inputs[i]) inputs[i].value = n; });
+        }
+
+        function viewMemberCard(index) {
+            renderCard('adminCardView', members[index]);
+            document.getElementById('cardModal').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('cardModal').classList.add('hidden'); }
+
+        function saveNotices() {
+            const lines = Array.from(document.querySelectorAll('.nLine')).map(i => i.value);
+            localStorage.setItem('avya_notices', JSON.stringify(lines));
+            alert("Notices Saved!");
+        }
+
+        function downloadCard(divId) {
+            html2canvas(document.getElementById(divId)).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'ID_Card.png';
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+    </script>
+</body>
+</html>
